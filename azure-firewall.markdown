@@ -92,6 +92,7 @@ Pricing:
   - Allows FQDN filtering, helpful if the destination IP is dynamic
 - **Network rules**:
   - Apply to TCP, UDP, ICMP or any IP protocol
+    - Could for HTTPS/443 traffic to Internet (takes precedence over application rules)
   - Could inspect traffic from one subnet to another
   - Inbound/outbound filtering rules by source, destination, port and protocol, it can distinguish legitimate packets for different type of connections
   - **Service tags** are supported as destinations
