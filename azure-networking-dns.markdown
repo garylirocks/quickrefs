@@ -46,6 +46,14 @@ There are a few options:
 - Your own DNS server
 - Azure DNS Private Resolver (*replaces setting up your own DNS servers*)
 
+Name resolution precedence (high to low):
+
+- DNS configured on **VM NIC**
+- **Custom DNS** configured on vNet
+- Azure-provided DNS
+  - **Private DNS zones** linked to the vNet
+  - **DNS forwarding rulesets** linked to the vNet
+
 ## Azure-provided name resolution
 
 Example (a VM `vm-demo-001` in a vNet)
@@ -230,7 +238,7 @@ Non-authoritative answer:
 
 ## DNS Private Resolver
 
-![Overview](./images/azure_dns-private-resolver.png)
+See a demo image here: https://github.com/garylirocks/terraform-demos/blob/main/azure-dns-private-resolver/design.drawio.svg
 
 A private resolver is deployed into a vNet, it needs a subnet for inbound endpoint, another for outbound endpoint.
 
@@ -238,12 +246,12 @@ A private resolver is deployed into a vNet, it needs a subnet for inbound endpoi
 
 - Provisioned with a private IP
 - On-prem DNS servers need a forwarding rule pointing to this IP
-- Other vNets can have a DNS forwarding ruleset associated, to forward some queries to this IP
+- Other vNets can use this IP as custom DNS
 
 ### Outbound endpoint
 
 - NOT provisioned with an IP
-- Can be linked to DNS forwarding rulesets
+- Need to be associated to DNS forwarding rulesets
 
 ### DNS forwarding rulesets
 
@@ -251,6 +259,7 @@ A private resolver is deployed into a vNet, it needs a subnet for inbound endpoi
 - A ruleset can be linked to multiple vNets in the same region
   - vNet could be in another subscription
   - CAN'T be in another region
+  - **Only used when the vNet uses Azure Provided DNS**, if the vNet uses custom DNS, the ruleset is ignored
 - A ruleset must be associated with **at least one** outbound endpoint
 - A single ruleset can be associated with up to 2 outbound endpoints belonging to the same DNS Private Resolver instance
   - CAN'T be associated to multiple private resolver instances
@@ -280,7 +289,9 @@ Rules example:
   - Outbound endpoint and DNS forwarding ruleset is *optional*, only required if you need to resolve on-prem DNS names
 - To resolve on-prem DNS names
   - Add a rule to the ruleset, eg. `onprem.local. 192.168.10.10`
-  - The ruleset needs to be linked to **both the outbound endpoint and the hub vNet**
+- DNS forwaring ruleset
+  - The ruleset needs to be linked to **the hub vNet**
+  - No need to be linked to the spoke vNet
 - Spoke vNet uses inbound endpoint IP as DNS server
   - So for a VM in spoke vNet to resolve an on-prem DNS name, the query goes like this: `spoke vm -> inbound endpoint in hub vNet -> (matching the rule) -> outbound endpoint -> on-prem DNS server`
 - Hub vNet uses Azure provided DNS
